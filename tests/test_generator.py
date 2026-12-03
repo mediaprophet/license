@@ -7,7 +7,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.license_generator import OUTPUT_NAMES, generate, load_json, validate_profile
+from src.license_generator import (
+    OUTPUT_NAMES,
+    ed25519_sign,
+    ed25519_verify,
+    generate,
+    generate_ed25519_keypair,
+    load_json,
+    validate_profile,
+    verify_license_proof,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -151,11 +160,69 @@ class GeneratorValidationTests(unittest.TestCase):
                 self.assertEqual(digest, artifact["sha256"])
             receipt = json.loads((output / "ACCEPTANCE-RECEIPT-TEMPLATE.json").read_text(encoding="utf-8"))
             self.assertEqual(receipt["status"], "template-not-accepted")
+            self.assertIsInstance(receipt["signature_or_proof"], dict)
+            self.assertEqual(receipt["signature_or_proof"]["scheme"], "Ed25519+SHA3-512-v1")
+            self.assertTrue(verify_license_proof(receipt, artifacts_dir=output))
+            pk_hex = receipt["signature_or_proof"]["ed25519_public_key_hex"]
+            self.assertTrue(verify_license_proof(receipt, trusted_public_key_hex=pk_hex, artifacts_dir=output))
+
+            # Tampering with receipt field, signature, wrong key, or on-disk artifact must fail closed
+            tampered_receipt = copy.deepcopy(receipt)
+            tampered_receipt["offeror"] = "forged-offeror"
+            self.assertFalse(verify_license_proof(tampered_receipt, artifacts_dir=output))
+
+            tampered_sig = copy.deepcopy(receipt)
+            orig_sig = bytes.fromhex(tampered_sig["signature_or_proof"]["ed25519_signature_hex"])
+            flipped = bytes([orig_sig[0] ^ 0x01]) + orig_sig[1:]
+            tampered_sig["signature_or_proof"]["ed25519_signature_hex"] = flipped.hex()
+            self.assertFalse(verify_license_proof(tampered_sig, artifacts_dir=output))
+
+            _, other_pk = generate_ed25519_keypair(bytes([0x42]) * 32)
+            self.assertFalse(verify_license_proof(receipt, trusted_public_key_hex=other_pk.hex(), artifacts_dir=output))
+
             policy = json.loads((output / "RIGHTS-POLICY.jsonld").read_text(encoding="utf-8"))
             self.assertGreater(len(policy["@graph"]), 0)
             self.assertTrue(any("hro:CreatorInvestment" == node.get("type") for node in policy["@graph"]))
             creator_schedule = (output / "CREATOR-INTERESTS-AND-INVESTMENT-SCHEDULE.md").read_text(encoding="utf-8")
             self.assertIn("The creator is not required to donate labour", creator_schedule)
+
+            # Tampering with an on-disk generated artifact must fail verify_license_proof(..., artifacts_dir=output)
+            (output / "CONTRACT-AND-IP-LICENCE.md").write_text(
+                (output / "CONTRACT-AND-IP-LICENCE.md").read_text(encoding="utf-8") + "\nTampered.",
+                encoding="utf-8",
+            )
+            self.assertFalse(verify_license_proof(receipt, artifacts_dir=output))
+
+    def test_rfc8032_ed25519_test_vectors_and_strict_rejection(self) -> None:
+        # RFC 8032 Section 7.1 TEST 1 (empty message)
+        seed1 = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+        expected_pk1 = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+        expected_sig1 = bytes.fromhex(
+            "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155"
+            "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+        )
+        _, pk1 = generate_ed25519_keypair(seed1)
+        self.assertEqual(pk1, expected_pk1)
+        sig1 = ed25519_sign(seed1, b"")
+        self.assertEqual(sig1, expected_sig1)
+        self.assertTrue(ed25519_verify(pk1, b"", sig1))
+        self.assertFalse(ed25519_verify(pk1, b"x", sig1))
+
+        # RFC 8032 Section 7.1 TEST 2 (1-byte message 0x72)
+        seed2 = bytes.fromhex("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
+        expected_pk2 = bytes.fromhex("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c")
+        expected_sig2 = bytes.fromhex(
+            "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da"
+            "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+        )
+        _, pk2 = generate_ed25519_keypair(seed2)
+        self.assertEqual(pk2, expected_pk2)
+        self.assertEqual(ed25519_sign(seed2, b"\x72"), expected_sig2)
+        self.assertTrue(ed25519_verify(pk2, b"\x72", expected_sig2))
+
+        # Reject weak small-order identity point public key (1, 0, ..., 0)
+        weak_pk = b"\x01" + (b"\x00" * 31)
+        self.assertFalse(ed25519_verify(weak_pk, b"", b"\x01" + (b"\x00" * 63)))
 
     def test_generation_refuses_nonempty_directory(self) -> None:
         profile = self.load_profile()

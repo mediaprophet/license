@@ -17,6 +17,23 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
+try:
+    from src.crypto_proof import (
+        create_license_proof,
+        ed25519_sign,
+        ed25519_verify,
+        generate_ed25519_keypair,
+        verify_license_proof,
+    )
+except ImportError:
+    from crypto_proof import (  # type: ignore[no-redef]
+        create_license_proof,
+        ed25519_sign,
+        ed25519_verify,
+        generate_ed25519_keypair,
+        verify_license_proof,
+    )
+
 
 GENERATOR_VERSION = "0.2.0"
 SCHEMA_VERSION = "1.1"
@@ -1195,7 +1212,12 @@ def _write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
-def generate(profile: dict[str, Any], schema: dict[str, Any], output: Path) -> dict[str, Any]:
+def generate(
+    profile: dict[str, Any],
+    schema: dict[str, Any],
+    output: Path,
+    signing_seed: bytes | None = None,
+) -> dict[str, Any]:
     result = validate_profile(profile, schema)
     if not result.valid:
         raise ValueError(f"Profile has {len(result.errors)} validation error(s).")
@@ -1238,10 +1260,12 @@ def generate(profile: dict[str, Any], schema: dict[str, Any], output: Path) -> d
         "accepted_at": "[ISO 8601 date-time]",
         "accepted_in": "[relevant place and jurisdiction evidence]",
         "consideration_or_formal_basis": profile["formation"]["consideration"],
-        "signature_or_proof": "[implementation-specific proof]",
         "status": "template-not-accepted",
         "notice": "This record is evidence only. Formation, identity, capacity, authority, voluntariness, and legal effect depend on applicable law and facts.",
     }
+    receipt["signature_or_proof"] = create_license_proof(receipt, signing_seed=signing_seed)
+    if not verify_license_proof(receipt, artifacts_dir=output):
+        raise ValueError("Generated cryptographic licence proof failed self-verification.")
     _write_json(output / "ACCEPTANCE-RECEIPT-TEMPLATE.json", receipt)
 
     all_without_manifest = [name for name in OUTPUT_NAMES if name != "RELEASE-MANIFEST.json"]
@@ -1284,12 +1308,29 @@ def build_parser() -> argparse.ArgumentParser:
     generate_command = subparsers.add_parser("generate", help="Validate and generate into a new or empty directory.")
     generate_command.add_argument("profile", type=Path)
     generate_command.add_argument("--out", type=Path, required=True)
+
+    verify_command = subparsers.add_parser("verify-proof", help="Cryptographically verify ACCEPTANCE-RECEIPT-TEMPLATE.json and generated artifacts.")
+    verify_command.add_argument("receipt", type=Path)
+    verify_command.add_argument("--pubkey", type=str, default=None, help="Optional pinned Ed25519 public key hex.")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "verify-proof":
+        try:
+            receipt = load_json(args.receipt)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"Input error: {exc}", file=sys.stderr)
+            return 2
+        ok = verify_license_proof(
+            receipt,
+            trusted_public_key_hex=args.pubkey,
+            artifacts_dir=args.receipt.resolve().parent,
+        )
+        print("Proof verification: PASS" if ok else "Proof verification: FAIL")
+        return 0 if ok else 1
     project_root = Path(__file__).resolve().parents[1]
     schema_path = args.schema or project_root / "schemas" / "license-profile.schema.json"
     try:
