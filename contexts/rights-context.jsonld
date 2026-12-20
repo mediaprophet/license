@@ -5,6 +5,11 @@
     "values": "https://ns.webcivics.net/values/",
     "agency": "https://ns.webcivics.net/agency/",
     "spc": "https://ns.webcivics.net/social-permissive-commons/",
+    "pc": "https://ns.webcivics.net/permissive-commons/",
+    "si": "https://ns.webizen.org/semantic-instrument/",
+    "qinst": "https://ns.civics.au/qualiadb/semantic-instruments#",
+    "qprod": "https://ns.civics.au/qualiadb/production#",
+    "qdb": "https://ns.civics.au/qualiadb/core#",
     "odrl": "http://www.w3.org/ns/odrl/2/",
     "prov": "http://www.w3.org/ns/prov#",
     "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -45,6 +50,20 @@
     "aiUseRequiresExpressPermission": {"@id": "hro:aiUseRequiresExpressPermission", "@type": "xsd:boolean"},
     "mayRefuseOrConditionLicence": {"@id": "hro:mayRefuseOrConditionLicence", "@type": "xsd:boolean"},
     "excludedAgentsReceiveNoLicence": {"@id": "hro:excludedAgentsReceiveNoLicence", "@type": "xsd:boolean"},
-    "creatorEconomicSurvivalIsHumanitarianInterest": {"@id": "hro:creatorEconomicSurvivalIsHumanitarianInterest", "@type": "xsd:boolean"}
+    "creatorEconomicSurvivalIsHumanitarianInterest": {"@id": "hro:creatorEconomicSurvivalIsHumanitarianInterest", "@type": "xsd:boolean"},
+    "hasPolicy": {"@id": "odrl:hasPolicy", "@type": "@id"},
+    "commonsObligation": {"@id": "pc:commonsObligation", "@type": "@id"},
+    "licenceClass": "pc:licenceClass",
+    "productionCostCents": {"@id": "pc:productionCostCents", "@type": "xsd:nonNegativeInteger"},
+    "roiCapPercent": {"@id": "pc:roiCapPercent", "@type": "xsd:nonNegativeInteger"},
+    "accumulatedPoolCents": {"@id": "pc:accumulatedPoolCents", "@type": "xsd:nonNegativeInteger"},
+    "transactionCostPerMibCents": {"@id": "pc:transactionCostPerMibCents", "@type": "xsd:nonNegativeInteger"},
+    "perpetualFeesProhibited": {"@id": "pc:perpetualFeesProhibited", "@type": "xsd:boolean"},
+    "commonsDischarged": {"@id": "pc:commonsDischarged", "@type": "xsd:boolean"},
+    "semanticInstrument": {"@id": "qinst:SemanticInstrument", "@type": "@id"},
+    "governsTraitOrPhenomenon": {"@id": "qinst:governsTraitOrPhenomenon", "@type": "@id"},
+    "commonsMaturityTier": {"@id": "qprod:commonsMaturityTier", "@type": "@id"},
+    "attestedSolelyByProbabilisticAgent": {"@id": "qprod:attestedSolelyByProbabilisticAgent", "@type": "xsd:boolean"},
+    "usesLegacyHexColorFallback": {"@id": "qdb:usesLegacyHexColorFallback", "@type": "xsd:boolean"}
   }
 }

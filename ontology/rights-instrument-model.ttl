@@ -11,6 +11,11 @@
 @prefix jural: <https://ns.webcivics.net/jural/> .
 @prefix agency:<https://ns.webcivics.net/agency/> .
 @prefix spc:   <https://ns.webcivics.net/social-permissive-commons/> .
+@prefix pc:    <https://ns.webcivics.net/permissive-commons/> .
+@prefix si:    <https://ns.webizen.org/semantic-instrument/> .
+@prefix qinst: <https://ns.civics.au/qualiadb/semantic-instruments#> .
+@prefix qprod: <https://ns.civics.au/qualiadb/production#> .
+@prefix qdb:   <https://ns.civics.au/qualiadb/core#> .
 @prefix hro:   <https://ns.webcivics.net/license-rights/> .
 
 hro: a owl:Ontology ;
@@ -223,3 +228,45 @@ hro:CreatorInvestmentShape a sh:NodeShape ;
     sh:property [ sh:path hro:valuationMethod ; sh:minCount 1 ] ;
     sh:property [ sh:path hro:evidence ; sh:minCount 1 ] ;
     sh:property [ sh:path hro:recoveryTreatment ; sh:minCount 1 ] .
+
+# v1.9 PC-PAYDOWN-1.0 ODRL, CommonsObligation & qinst:SemanticInstrument bindings
+
+pc:CommonsObligation a rdfs:Class ;
+    rdfs:subClassOf odrl:Policy , hro:LegalInstrument ;
+    rdfs:label "commons obligation"@en ;
+    rdfs:comment "Finite-recoupment production obligation aligned with PC-PAYDOWN-1.0; sunsets automatically to offline $0 pc:PermissiveCommonsDischarged once discharged, with perpetual fees prohibited."@en .
+
+pc:PermissiveCommonsDischarged a rdfs:Class ;
+    rdfs:subClassOf odrl:Policy , hro:PublicInspectionLicence ;
+    rdfs:label "permissive commons discharged"@en .
+
+qinst:SemanticInstrument a rdfs:Class ;
+    rdfs:subClassOf si:SemanticInstrument , hro:TechnicalInstrument , prov:Entity ;
+    rdfs:label "specialist semantic instrument"@en ;
+    rdfs:comment "Fair-terms-licensed algorithmic capsule specializing si:SemanticInstrument and governed by ODRL PC-PAYDOWN-1.0 policies."@en .
+
+pc:commonsObligation a rdf:Property ; rdfs:range pc:CommonsObligation .
+pc:licenceClass a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:string .
+pc:productionCostCents a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:nonNegativeInteger .
+pc:roiCapPercent a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:nonNegativeInteger .
+pc:accumulatedPoolCents a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:nonNegativeInteger .
+pc:transactionCostPerMibCents a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:nonNegativeInteger .
+pc:perpetualFeesProhibited a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:boolean .
+pc:commonsDischarged a rdf:Property ; rdfs:domain pc:CommonsObligation ; rdfs:range xsd:boolean .
+qinst:governsTraitOrPhenomenon a rdf:Property ; rdfs:domain qinst:SemanticInstrument .
+qprod:commonsMaturityTier a rdf:Property .
+qprod:attestedSolelyByProbabilisticAgent a rdf:Property ; rdfs:range xsd:boolean .
+qdb:usesLegacyHexColorFallback a rdf:Property ; rdfs:range xsd:boolean .
+
+pc:CommonsObligationShape a sh:NodeShape ;
+    sh:targetClass pc:CommonsObligation ;
+    sh:property [ sh:path pc:licenceClass ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path pc:perpetualFeesProhibited ; sh:hasValue true ; sh:minCount 1 ;
+        sh:message "PC-PAYDOWN-1.0 CommonsObligation MUST enforce perpetualFeesProhibited = true."@en ] .
+
+qinst:SemanticInstrumentPolicyShape a sh:NodeShape ;
+    sh:targetClass qinst:SemanticInstrument ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ] ;
+    sh:property [ sh:path qinst:governsTraitOrPhenomenon ; sh:minCount 1 ] ;
+    sh:property [ sh:path odrl:hasPolicy ; sh:minCount 1 ;
+        sh:message "Every qinst:SemanticInstrument MUST bind an ODRL / PC-PAYDOWN-1.0 policy."@en ] .
