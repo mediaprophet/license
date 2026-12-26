@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Timothy Charles Holborn. Licensed under CC BY-NC-ND 4.0 during active development, transitioning to finite-recoupment commercial licensing (https://github.com/mediaprophet/license — free for natural persons; preserving moral and material interests under UDHR Art. 27(2) and ICESCR Art. 15(1)(c)).
+
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:   <http://www.w3.org/2002/07/owl#> .
@@ -17,6 +19,8 @@
 @prefix qprod: <https://ns.civics.au/qualiadb/production#> .
 @prefix qdb:   <https://ns.civics.au/qualiadb/core#> .
 @prefix hro:   <https://ns.webcivics.net/license-rights/> .
+@prefix qlic:  <https://schema.qualiadb.org/license/v1#> .
+@prefix qjur:  <https://schema.qualiadb.org/juris/v1#> .
 
 hro: a owl:Ontology ;
     dct:title "Humanitarian Licensing Rights and Applied Instruments Ontology"@en ;
@@ -273,9 +277,6 @@ qinst:SemanticInstrumentPolicyShape a sh:NodeShape ;
 
 # v2.5 PATCH-VOL2 additive qlic:* finite-recoupment & HealthCommonsOpenMedicinePolicy bindings (zero owl:*)
 
-@prefix qlic: <https://schema.qualiadb.org/license/v1#> .
-@prefix qjur: <https://schema.qualiadb.org/juris/v1#> .
-
 qlic:CallerClass a rdfs:Class ;
     rdfs:label "license caller class"@en .
 qlic:NaturalPerson a qlic:CallerClass ; rdfs:subClassOf qjur:NaturalPerson .
@@ -300,6 +301,10 @@ qlic:RecoupmentCap a rdfs:Class ;
     rdfs:subClassOf pc:CommonsObligation ;
     rdfs:label "finite recoupment cap"@en .
 
+qlic:HealthCommonsOpenMedicineCap a rdfs:Class ;
+    rdfs:subClassOf qlic:RecoupmentCap ;
+    rdfs:label "health commons open medicine finite recoupment cap"@en .
+
 qlic:RecoupmentDeltaVertex a rdfs:Class ;
     rdfs:subClassOf hro:LedgerRecord , prov:Activity ;
     rdfs:label "recoupment delta vertex"@en .
@@ -322,8 +327,8 @@ qlic:RecoupmentCapShape a sh:NodeShape ;
         sh:message "qlic:RecoupmentCap MUST prohibit perpetual fees and sunset to $0 RecoupedCommonsMaintenance."@en ] .
 
 qlic:HealthCommonsRecoupmentShape a sh:NodeShape ;
-    sh:targetClass qlic:HealthCommonsOpenMedicine ;
-    sh:property [ sh:path qlic:recoupmentFeeBps ; sh:maxInclusive 500 ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:targetClass qlic:HealthCommonsOpenMedicineCap ;
+    sh:property [ sh:path qlic:recoupmentFeeBps ; sh:minInclusive 0 ; sh:maxInclusive 500 ; sh:minCount 1 ; sh:maxCount 1 ;
         sh:message "Commercial pharma recoupment fee MUST NOT exceed 500 bps (5.00%)."@en ] ;
     sh:property [ sh:path qlic:wetLabValidationReserveSplitBps ; sh:hasValue 7000 ; sh:minCount 1 ] ;
     sh:property [ sh:path qlic:upstreamSolverAuthorsSplitBps ; sh:hasValue 2000 ; sh:minCount 1 ] ;
@@ -337,12 +342,14 @@ qlic:HealthCommonsOpenMedicinePolicy a odrl:Set ;
                       [ a qlic:ProtectedHumanitarianSubject ] ,
                       [ a qlic:HumanitarianCommons ] ;
         odrl:duty [
+            a odrl:Duty ;
             odrl:action odrl:compensate ;
             odrl:constraint [
+                a odrl:Constraint ;
                 odrl:leftOperand odrl:payAmount ;
                 odrl:operator odrl:eq ;
                 odrl:rightOperand 0 ;
-                odrl:unit <http://qualia.org/currency/AUD> ;
+                odrl:unit <https://qualia.org/currency/AUD> ;
             ] ;
         ] ;
     ] ;
@@ -350,16 +357,28 @@ qlic:HealthCommonsOpenMedicinePolicy a odrl:Set ;
         odrl:action odrl:commercialize ;
         odrl:assignee [ a qjur:PersonaFictaCommercial ] ;
         odrl:duty [
+            a odrl:Duty ;
             odrl:action odrl:compensate ;
             odrl:constraint [
+                a odrl:Constraint ;
                 odrl:leftOperand qlic:recoupmentFeeBps ;
                 odrl:operator odrl:lteq ;
                 odrl:rightOperand 500 ;
-            ] ;
-            odrl:partOf [
-                qlic:wetLabValidationReserveSplitBps 7000 ;
-                qlic:upstreamSolverAuthorsSplitBps  2000 ;
-                qlic:communityHealthReserveSplitBps 1000 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:wetLabValidationReserveSplitBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 7000 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:upstreamSolverAuthorsSplitBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 2000 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:communityHealthReserveSplitBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 1000 ;
             ] ;
         ] ;
     ] .
@@ -439,10 +458,10 @@ qlic:P64SpecialistRemunerationPolicyShape a sh:NodeShape ;
     sh:property [ sh:path qlic:perpetualFeesProhibited ; sh:hasValue true ; sh:minCount 1 ] ;
     sh:property [ sh:path qlic:storesPromptTelemetry ; sh:hasValue false ; sh:minCount 1 ;
         sh:message "P64 specialist remuneration policies MUST prohibit prompt telemetry storage."@en ] ;
-    sh:property [ sh:path qlic:knowledgeCustodianshipBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path qlic:empiricalFieldSensorBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path qlic:vitalEpistemicAttestationBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path qlic:thermodynamicComputeForgeBps ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path qlic:knowledgeCustodianshipBps ; sh:datatype xsd:unsignedInt ; sh:minInclusive 0 ; sh:maxInclusive 10000 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:empiricalFieldSensorBps ; sh:datatype xsd:unsignedInt ; sh:minInclusive 0 ; sh:maxInclusive 10000 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:vitalEpistemicAttestationBps ; sh:datatype xsd:unsignedInt ; sh:minInclusive 0 ; sh:maxInclusive 10000 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:thermodynamicComputeForgeBps ; sh:datatype xsd:unsignedInt ; sh:minInclusive 0 ; sh:maxInclusive 10000 ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 qlic:P64InvocationReceiptPrivacyShape a sh:NodeShape ;
     sh:targetClass qlic:P64InvocationReceipt ;
@@ -456,25 +475,36 @@ qlic:IncrementalHostReforgeClauseShape a sh:NodeShape ;
         sh:message "Host re-forge deltas MUST add only verified incremental costs and MUST NOT reset the full recoupment cap."@en ] ;
     sh:property [ sh:path qlic:requiresVerifiedEnergyReceipt ; sh:hasValue true ; sh:minCount 1 ] ;
     sh:property [ sh:path qlic:reforgeEnergyUnits ; sh:minExclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:validationEffortUnits ; sh:datatype xsd:nonNegativeInteger ; sh:minInclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "validationEffortUnits MUST be a non-negative integer value."@en ] ;
+    sh:property [ sh:path prov:wasAttributedTo ; sh:minCount 1 ;
+        sh:message "IncrementalHostReforgeClause validationEffortUnits MUST be attested by a responsible reviewer or authority."@en ] ;
     sh:property [ sh:path qlic:priorHostBackboneDigest ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path qlic:targetHostBackboneDigest ; sh:minCount 1 ; sh:maxCount 1 ] .
 
 qlic:DefaultP64SpecialistRemunerationPolicy a qlic:P64SpecialistRemunerationPolicy ;
+    pc:licenceClass "PC-PAYDOWN-1.0" ;
     pc:perpetualFeesProhibited true ;
     qlic:perpetualFeesProhibited true ;
     qlic:storesPromptTelemetry false ;
+    qlic:knowledgeCustodianshipBps 4000 ;
+    qlic:empiricalFieldSensorBps 2000 ;
+    qlic:vitalEpistemicAttestationBps 1500 ;
+    qlic:thermodynamicComputeForgeBps 2500 ;
     odrl:permission [
         odrl:action odrl:use ;
         odrl:assignee [ a qjur:NaturalPerson ] ,
                       [ a qlic:ProtectedHumanitarianSubject ] ,
                       [ a qlic:HumanitarianCommons ] ;
         odrl:duty [
+            a odrl:Duty ;
             odrl:action odrl:compensate ;
             odrl:constraint [
+                a odrl:Constraint ;
                 odrl:leftOperand odrl:payAmount ;
                 odrl:operator odrl:eq ;
                 odrl:rightOperand 0 ;
-                odrl:unit <http://qualia.org/currency/AUD> ;
+                odrl:unit <https://qualia.org/currency/AUD> ;
             ] ;
         ] ;
     ] ;
@@ -482,13 +512,30 @@ qlic:DefaultP64SpecialistRemunerationPolicy a qlic:P64SpecialistRemunerationPoli
         odrl:action odrl:commercialize ;
         odrl:assignee [ a qjur:PersonaFictaCommercial ] ;
         odrl:duty [
+            a odrl:Duty ;
             odrl:action odrl:compensate ;
-            odrl:partOf [
-                a qlic:KnowledgeCustodianshipShare ,
-                  qlic:EmpiricalFieldSensorShare ,
-                  qlic:VitalEpistemicAttestationShare ,
-                  qlic:ThermodynamicComputeForgeShare ;
+            odrl:constraint [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:knowledgeCustodianshipBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 4000 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:empiricalFieldSensorBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 2000 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:vitalEpistemicAttestationBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 1500 ;
+            ] , [
+                a odrl:Constraint ;
+                odrl:leftOperand qlic:thermodynamicComputeForgeBps ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 2500 ;
             ] ;
         ] ;
     ] .
+
 
