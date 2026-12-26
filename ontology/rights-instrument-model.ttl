@@ -363,3 +363,132 @@ qlic:HealthCommonsOpenMedicinePolicy a odrl:Set ;
             ] ;
         ] ;
     ] .
+
+# v2.5 P64-WP-7 additive ICESCR Art. 15(1)(a)-(c) / CESCR GC No. 17 remuneration schema (zero owl:*)
+
+qlic:P64SpecialistRemunerationPolicy a rdfs:Class ;
+    rdfs:subClassOf odrl:Set , pc:CommonsObligation ;
+    rdfs:label "P64 specialist remuneration policy"@en ;
+    rdfs:comment "Finite-recoupment remuneration policy for P64 specialist cartridges honoring ICESCR Art. 15(1)(a)-(c) and UN CESCR General Comment No. 17 with zero-fee access for natural persons and non-commercial civic, research, or educational use, a 4-class full-stack contribution pool summing to 10000 bps, zero prompt telemetry, and automatic sunset to commons maintenance."@en .
+
+qlic:ContributionPoolShare a rdfs:Class ;
+    rdfs:subClassOf hro:RecoveryAllocation ;
+    rdfs:label "contribution pool share"@en .
+
+qlic:KnowledgeCustodianshipShare a rdfs:Class ;
+    rdfs:subClassOf qlic:ContributionPoolShare ;
+    rdfs:label "knowledge custodianship share"@en ;
+    rdfs:comment "Pool class 0 share covering grounded .q42 ontology custodianship and deterministic rounding residual."@en .
+
+qlic:EmpiricalFieldSensorShare a rdfs:Class ;
+    rdfs:subClassOf qlic:ContributionPoolShare ;
+    rdfs:label "empirical field sensor share"@en ;
+    rdfs:comment "Pool class 1 share covering empirical measurements and field sensor provenance."@en .
+
+qlic:VitalEpistemicAttestationShare a rdfs:Class ;
+    rdfs:subClassOf qlic:ContributionPoolShare ;
+    rdfs:label "vital epistemic attestation share"@en ;
+    rdfs:comment "Pool class 2 share covering human epistemic review, laboratory verification, and safety attestation."@en .
+
+qlic:ThermodynamicComputeForgeShare a rdfs:Class ;
+    rdfs:subClassOf qlic:ContributionPoolShare ;
+    rdfs:label "thermodynamic compute forge share"@en ;
+    rdfs:comment "Pool class 3 non-royalty compute forge and energy recovery share isolated from IP royalty withholding."@en .
+
+qlic:ComputeWeightTier a rdfs:Class ;
+    rdfs:label "P64 compute weight tier"@en .
+qlic:Micro100m500mTier a qlic:ComputeWeightTier ;
+    qlic:computeWeightTierFactor 1 ;
+    rdfs:label "micro 100M-500M tier"@en .
+qlic:Compact08b2bTier a qlic:ComputeWeightTier ;
+    qlic:computeWeightTierFactor 4 ;
+    rdfs:label "compact 0.8B-2B tier"@en .
+qlic:Mid4b12bTier a qlic:ComputeWeightTier ;
+    qlic:computeWeightTierFactor 16 ;
+    rdfs:label "mid 4B-12B tier"@en .
+qlic:Moe26b35bActiveTier a qlic:ComputeWeightTier ;
+    qlic:computeWeightTierFactor 32 ;
+    rdfs:label "MoE 26B-35B active tier"@en .
+
+qlic:P64InvocationReceipt a rdfs:Class ;
+    rdfs:subClassOf hro:LedgerRecord , prov:Entity ;
+    rdfs:label "P64 zero-prompt ML-DSA-65 invocation receipt"@en ;
+    rdfs:comment "Privacy-preserving signed remuneration receipt recording normalized U_p64/U_q42 units and 4-class splits without storing prompt content or user telemetry."@en .
+
+qlic:IncrementalHostReforgeClause a rdfs:Class ;
+    rdfs:subClassOf hro:LegalInstrument , prov:Entity ;
+    rdfs:label "incremental host re-forge clause"@en ;
+    rdfs:comment "Re-forge clause permitting only verified incremental re-forge energy and validation effort units to be added to qlic:recoupmentCapMicroUnits upon migration to a distinct host backbone, prohibiting full-cap resets."@en .
+
+qlic:knowledgeCustodianshipBps a rdf:Property ; rdfs:range xsd:unsignedInt .
+qlic:empiricalFieldSensorBps a rdf:Property ; rdfs:range xsd:unsignedInt .
+qlic:vitalEpistemicAttestationBps a rdf:Property ; rdfs:range xsd:unsignedInt .
+qlic:thermodynamicComputeForgeBps a rdf:Property ; rdfs:range xsd:unsignedInt .
+qlic:computeWeightTierFactor a rdf:Property ; rdfs:domain qlic:ComputeWeightTier ; rdfs:range xsd:positiveInteger .
+qlic:storesPromptTelemetry a rdf:Property ; rdfs:range xsd:boolean .
+qlic:resetsFullRecoupmentCap a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:boolean .
+qlic:requiresVerifiedEnergyReceipt a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:boolean .
+qlic:reforgeEnergyUnits a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:nonNegativeInteger .
+qlic:validationEffortUnits a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:nonNegativeInteger .
+qlic:priorHostBackboneDigest a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:hexBinary .
+qlic:targetHostBackboneDigest a rdf:Property ; rdfs:domain qlic:IncrementalHostReforgeClause ; rdfs:range xsd:hexBinary .
+qlic:hasIncrementalHostReforgeClause a rdf:Property ; rdfs:domain qlic:P64SpecialistRemunerationPolicy ; rdfs:range qlic:IncrementalHostReforgeClause .
+
+qlic:P64SpecialistRemunerationPolicyShape a sh:NodeShape ;
+    sh:targetClass qlic:P64SpecialistRemunerationPolicy ;
+    sh:property [ sh:path qlic:perpetualFeesProhibited ; sh:hasValue true ; sh:minCount 1 ] ;
+    sh:property [ sh:path qlic:storesPromptTelemetry ; sh:hasValue false ; sh:minCount 1 ;
+        sh:message "P64 specialist remuneration policies MUST prohibit prompt telemetry storage."@en ] ;
+    sh:property [ sh:path qlic:knowledgeCustodianshipBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:empiricalFieldSensorBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:vitalEpistemicAttestationBps ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:thermodynamicComputeForgeBps ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+qlic:P64InvocationReceiptPrivacyShape a sh:NodeShape ;
+    sh:targetClass qlic:P64InvocationReceipt ;
+    sh:property [ sh:path qlic:storesPromptTelemetry ; sh:hasValue false ; sh:minCount 1 ;
+        sh:message "P64 invocation receipts MUST NOT store prompt content or user prompt telemetry."@en ] ;
+    sh:property [ sh:path hro:storesSensitiveData ; sh:hasValue false ] .
+
+qlic:IncrementalHostReforgeClauseShape a sh:NodeShape ;
+    sh:targetClass qlic:IncrementalHostReforgeClause ;
+    sh:property [ sh:path qlic:resetsFullRecoupmentCap ; sh:hasValue false ; sh:minCount 1 ;
+        sh:message "Host re-forge deltas MUST add only verified incremental costs and MUST NOT reset the full recoupment cap."@en ] ;
+    sh:property [ sh:path qlic:requiresVerifiedEnergyReceipt ; sh:hasValue true ; sh:minCount 1 ] ;
+    sh:property [ sh:path qlic:reforgeEnergyUnits ; sh:minExclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:priorHostBackboneDigest ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:targetHostBackboneDigest ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+qlic:DefaultP64SpecialistRemunerationPolicy a qlic:P64SpecialistRemunerationPolicy ;
+    pc:perpetualFeesProhibited true ;
+    qlic:perpetualFeesProhibited true ;
+    qlic:storesPromptTelemetry false ;
+    odrl:permission [
+        odrl:action odrl:use ;
+        odrl:assignee [ a qjur:NaturalPerson ] ,
+                      [ a qlic:ProtectedHumanitarianSubject ] ,
+                      [ a qlic:HumanitarianCommons ] ;
+        odrl:duty [
+            odrl:action odrl:compensate ;
+            odrl:constraint [
+                odrl:leftOperand odrl:payAmount ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 0 ;
+                odrl:unit <http://qualia.org/currency/AUD> ;
+            ] ;
+        ] ;
+    ] ;
+    odrl:permission [
+        odrl:action odrl:commercialize ;
+        odrl:assignee [ a qjur:PersonaFictaCommercial ] ;
+        odrl:duty [
+            odrl:action odrl:compensate ;
+            odrl:partOf [
+                a qlic:KnowledgeCustodianshipShare ,
+                  qlic:EmpiricalFieldSensorShare ,
+                  qlic:VitalEpistemicAttestationShare ,
+                  qlic:ThermodynamicComputeForgeShare ;
+            ] ;
+        ] ;
+    ] .
+
