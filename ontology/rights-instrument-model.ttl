@@ -270,3 +270,96 @@ qinst:SemanticInstrumentPolicyShape a sh:NodeShape ;
     sh:property [ sh:path qinst:governsTraitOrPhenomenon ; sh:minCount 1 ] ;
     sh:property [ sh:path odrl:hasPolicy ; sh:minCount 1 ;
         sh:message "Every qinst:SemanticInstrument MUST bind an ODRL / PC-PAYDOWN-1.0 policy."@en ] .
+
+# v2.5 PATCH-VOL2 additive qlic:* finite-recoupment & HealthCommonsOpenMedicinePolicy bindings (zero owl:*)
+
+@prefix qlic: <https://schema.qualiadb.org/license/v1#> .
+@prefix qjur: <https://schema.qualiadb.org/juris/v1#> .
+
+qlic:CallerClass a rdfs:Class ;
+    rdfs:label "license caller class"@en .
+qlic:NaturalPerson a qlic:CallerClass ; rdfs:subClassOf qjur:NaturalPerson .
+qlic:ProtectedHumanitarianSubject a qlic:CallerClass ; rdfs:subClassOf qjur:NaturalPerson .
+qlic:HumanitarianCommons a qlic:CallerClass ; rdfs:subClassOf qjur:PersonaFictaFiduciary .
+qlic:CommercialEntity a qlic:CallerClass ; rdfs:subClassOf qjur:PersonaFictaCommercial .
+qlic:AutomatedAgent a qlic:CallerClass ; rdfs:subClassOf qjur:AutomatedAgent .
+
+qlic:LicenseProfile a rdfs:Class ; rdfs:label "license profile"@en .
+qlic:StandardFiniteRecoupment a qlic:LicenseProfile .
+qlic:HealthCommonsOpenMedicine a qlic:LicenseProfile .
+
+qlic:RuntimeLicensePhase a rdfs:Class ; rdfs:label "runtime license phase"@en .
+qlic:ActiveCostRecovery a qlic:RuntimeLicensePhase .
+qlic:RecoupedCommonsMaintenance a qlic:RuntimeLicensePhase .
+
+qlic:BlindedHumanitarianCredential a rdfs:Class ;
+    rdfs:subClassOf hro:IdentityRoleCredential , prov:Entity ;
+    rdfs:label "blinded ML-DSA-65 humanitarian credential"@en .
+
+qlic:RecoupmentCap a rdfs:Class ;
+    rdfs:subClassOf pc:CommonsObligation ;
+    rdfs:label "finite recoupment cap"@en .
+
+qlic:RecoupmentDeltaVertex a rdfs:Class ;
+    rdfs:subClassOf hro:LedgerRecord , prov:Activity ;
+    rdfs:label "recoupment delta vertex"@en .
+
+qlic:commonsLicenseProfile a rdf:Property ; rdfs:range qlic:LicenseProfile .
+qlic:callerClass a rdf:Property ; rdfs:range qlic:CallerClass .
+qlic:runtimePhase a rdf:Property ; rdfs:range qlic:RuntimeLicensePhase .
+qlic:trustedIssuerPkDigest a rdf:Property ; rdfs:domain qlic:BlindedHumanitarianCredential ; rdfs:range xsd:hexBinary .
+qlic:recoupmentCapMicroUnits a rdf:Property ; rdfs:domain qlic:RecoupmentCap ; rdfs:range xsd:nonNegativeInteger .
+qlic:perpetualFeesProhibited a rdf:Property ; rdfs:domain qlic:RecoupmentCap ; rdfs:range xsd:boolean .
+qlic:recoupmentFeeBps a rdf:Property ; rdfs:range xsd:unsignedInt .
+qlic:wetLabValidationReserveSplitBps a rdf:Property ; rdfs:range xsd:unsignedShort .
+qlic:upstreamSolverAuthorsSplitBps a rdf:Property ; rdfs:range xsd:unsignedShort .
+qlic:communityHealthReserveSplitBps a rdf:Property ; rdfs:range xsd:unsignedShort .
+
+qlic:RecoupmentCapShape a sh:NodeShape ;
+    sh:targetClass qlic:RecoupmentCap ;
+    sh:property [ sh:path qlic:recoupmentCapMicroUnits ; sh:minExclusive 0 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path qlic:perpetualFeesProhibited ; sh:hasValue true ; sh:minCount 1 ;
+        sh:message "qlic:RecoupmentCap MUST prohibit perpetual fees and sunset to $0 RecoupedCommonsMaintenance."@en ] .
+
+qlic:HealthCommonsRecoupmentShape a sh:NodeShape ;
+    sh:targetClass qlic:HealthCommonsOpenMedicine ;
+    sh:property [ sh:path qlic:recoupmentFeeBps ; sh:maxInclusive 500 ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "Commercial pharma recoupment fee MUST NOT exceed 500 bps (5.00%)."@en ] ;
+    sh:property [ sh:path qlic:wetLabValidationReserveSplitBps ; sh:hasValue 7000 ; sh:minCount 1 ] ;
+    sh:property [ sh:path qlic:upstreamSolverAuthorsSplitBps ; sh:hasValue 2000 ; sh:minCount 1 ] ;
+    sh:property [ sh:path qlic:communityHealthReserveSplitBps ; sh:hasValue 1000 ; sh:minCount 1 ] .
+
+qlic:HealthCommonsOpenMedicinePolicy a odrl:Set ;
+    odrl:profile qlic:HealthCommonsOpenMedicine ;
+    odrl:permission [
+        odrl:action odrl:use , odrl:reproduce , odrl:derive ;
+        odrl:assignee [ a qjur:NaturalPerson ] ,
+                      [ a qlic:ProtectedHumanitarianSubject ] ,
+                      [ a qlic:HumanitarianCommons ] ;
+        odrl:duty [
+            odrl:action odrl:compensate ;
+            odrl:constraint [
+                odrl:leftOperand odrl:payAmount ;
+                odrl:operator odrl:eq ;
+                odrl:rightOperand 0 ;
+                odrl:unit <http://qualia.org/currency/AUD> ;
+            ] ;
+        ] ;
+    ] ;
+    odrl:permission [
+        odrl:action odrl:commercialize ;
+        odrl:assignee [ a qjur:PersonaFictaCommercial ] ;
+        odrl:duty [
+            odrl:action odrl:compensate ;
+            odrl:constraint [
+                odrl:leftOperand qlic:recoupmentFeeBps ;
+                odrl:operator odrl:lteq ;
+                odrl:rightOperand 500 ;
+            ] ;
+            odrl:partOf [
+                qlic:wetLabValidationReserveSplitBps 7000 ;
+                qlic:upstreamSolverAuthorsSplitBps  2000 ;
+                qlic:communityHealthReserveSplitBps 1000 ;
+            ] ;
+        ] ;
+    ] .
